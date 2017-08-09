@@ -75,3 +75,28 @@ Now we would need to call the actual service api with the help of mockMVC instan
 					.andExpect(jsonPath("$[0].defaultProfile", is(true)));
 
 		}
+
+Pretty compact code huh !
+Basically it looks like because of static imports, let go through important ones, one by one.
+
+			import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+			import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+			import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+			import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+			import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+
+MockMvcRequestBuilders.get(urlTemplate, urlVariable)
+> Create a MockHttpServletRequestBuilder for a GET request.
+
+MockMvcRequestBuilders.put(urlTemplate, urlVariables)
+> Create a MockHttpServletRequestBuilder for a PUT request.
+
+MockMvc.perform(requestBuilder)
+> This expect a request builder that we get from get and put of MockMvcRequestBuilders class. It returns ResultActions object that we can run ResultMatchers against. 
+
+For eg.jsonPath that returns ResultMatcher from MockMvcResultMatchers class as mentioned in below snippet.
+
+			public static JsonPathResultMatchers jsonPath(String expression, Object ... args) {
+					return new JsonPathResultMatchers(expression, args);
+			}     
