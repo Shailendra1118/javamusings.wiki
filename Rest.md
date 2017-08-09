@@ -13,23 +13,65 @@ Spring gives us out of the shelves excellent apis to write integration test suit
 
 Supposed you have below service in your project - EmployeeRestController.java
 
-`@RestController`
-`public class Employee {`
-    `@Autowired`
-    `@Qualifier("newEmployee")`
-    `private transient Employee employeeService;`
-   
-    `@RequestMapping(value = "employees", method = RequestMethod.GET)`
-    `public Collection<Employee> getEmployees() {`
-        `return this.employeeService.getEmployees();`
-    `}`
+	@RestController
+	public class Employee {
 
-    `@RequestMapping(value = "employees/{employeeId}", method = RequestMethod.PUT)`
-    `public Employee updateEmployee(@PathVariable final long employeeId,`
-            `@RequestBody final Employee Employee) {`
-        `return this.employeeService.updateEmployee(Employee, Employee);`
-    `}`
-`}`
+		@Autowired
+		@Qualifier("newEmployee")
+		private transient Employee employeeService;
+	   
+		@RequestMapping(value = "employees", method = RequestMethod.GET)
+		public Collection<Employee> getEmployees() {
+			return this.employeeService.getEmployees();
+		}
+
+		@RequestMapping(value = "employees/{employeeId}", method = RequestMethod.PUT)
+		public Employee updateEmployee(@PathVariable final long employeeId,	@RequestBody final Employee Employee) {
+			return this.employeeService.updateEmployee(Employee, Employee);
+		}
+	}
 
 
+We would be using the MockMvc class that works as main entry point for the server-side Spring MVC test support.
 
+It needs setting up so we put that in our @Before setUp() method.
+
+		@Before
+		public void setUp() {
+			LOGGER.info("Setting up test...");
+			mockMvc = MockMvcBuilders.webAppContextSetup(wac).build();
+		}
+
+So before actually testing and calling our apis, first we need to confirm that our servletcontext is loaded successfully, so for that it is good practice to have below one test cases for every rest controller class.
+
+            @Test
+		public void givenWac_whenServletContext_thenItProvidesRestController() {
+			ServletContext servletContext = wac.getServletContext();
+
+			Assert.assertNotNull(servletContext);
+			Assert.assertTrue(servletContext instanceof MockServletContext);
+			Assert.assertNotNull(wac.getBean("workflowRest"));
+		}
+    
+
+Now we would need to call the actual service api with the help of mockMVC instance that we created previously.
+
+		@Test
+		public void testGetEmployees() throws Exception {
+			Long stepId = step1.getId();
+			mockMvc.perform(get("/employees")).andExpect(status().isOk())
+					.andDo(new ResultHandler() {
+
+						@Override
+						public void handle(MvcResult result) throws Exception {
+							String json = result.getResponse().getContentAsString();
+							LOGGER.info("Returned JSON: " + json);
+
+						}
+					}).andExpect(content().contentType(contentType))
+					.andExpect(jsonPath("$[0].id", is(STAFF_ID.intValue())))
+					.andExpect(jsonPath("$[0].staffId", is(STAFF_ID.intValue())))
+					.andExpect(jsonPath("$[0].active", is(true)))
+					.andExpect(jsonPath("$[0].defaultProfile", is(true)));
+
+		}
